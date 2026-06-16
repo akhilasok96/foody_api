@@ -1,22 +1,44 @@
 from fastapi import FastAPI
+from items import items
+from pydantic import BaseModel, Field
+from uuid import UUID, uuid4
+from datetime import datetime, timezone
+
+def getItem(id):
+    for item in items:
+        if item['id'] == id:
+            return item
+    return {"error": f"an item with id: {id} doesn't exist."}
+
 
 app = FastAPI()
+
+class Item(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    name: str
+    price: float | None = 0.00
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    description: str  | None = None
+    image_url: str | None = None
+    is_available: bool = False
 
 @app.get("/")
 def root():
     return {
-        "message": "Home",
+        "message": "Foody API",
     }
 
-@app.get("/all_items")
-def read_all_items():
-    return {
-        "id": 105,
-        "created_at": "2026-05-27T13:17:17.905222+00:00",
-        "name": "Four Cheese",
-        "price": 15.37,
-        "description": "A rich blend of mozzarella, gorgonzaola, parmesan, and creamy goat cheese.",
-        "image_url": "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=600&auto=format&fit=crop",
-        "is_available": False
-    }
+@app.get("/items")
+def get_items():
+    return {"data": items} 
+
+@app.get("/items/{id}")
+def get_item(id: int):
+    item = getItem(id)
+    return item
+
+@app.post("/items")
+def create_item(item: Item):
+    items.append(item.model_dump())
+    return item
 
