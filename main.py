@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status, HTTPException
 from items import items
 from pydantic import BaseModel, Field
 from uuid import UUID, uuid4
@@ -8,7 +8,6 @@ def getItem(id):
     for item in items:
         if item['id'] == id:
             return item
-    return {"error": f"an item with id: {id} doesn't exist."}
 
 
 app = FastAPI()
@@ -33,11 +32,13 @@ def get_items():
     return {"data": items} 
 
 @app.get("/items/{id}")
-def get_item(id: int):
+def get_item(id: int, response: Response):
     item = getItem(id)
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= f"item with id: {id} was not found!")
     return item
 
-@app.post("/items")
+@app.post("/items", status_code=status.HTTP_201_CREATED)
 def create_item(item: Item):
     items.append(item.model_dump())
     return item
