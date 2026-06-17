@@ -9,6 +9,10 @@ def getItem(id):
         if item['id'] == id:
             return item
 
+def getItemIndex(id):
+    for  index, item in enumerate(items):
+        if item['id'] == id:
+            return index
 
 app = FastAPI()
 
@@ -43,3 +47,10 @@ def create_item(item: Item):
     items.append(item.model_dump())
     return item
 
+@app.delete("/items/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_item(id: int):
+    index = getItemIndex(id)
+    if index == None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= f"item with id: {id} was not found!")
+    items.pop(index)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
