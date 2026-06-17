@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Response, status, HTTPException
-from items import items
+from app.items import items
 from pydantic import BaseModel, Field
 from uuid import UUID, uuid4
 from datetime import datetime, timezone
@@ -24,6 +24,14 @@ class Item(BaseModel):
     description: str  | None = None
     image_url: str | None = None
     is_available: bool = False
+    
+class UpdateItem(BaseModel):
+    name: str
+    price: float
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    description: str 
+    image_url: str
+    is_available: bool
 
 @app.get("/")
 def root():
@@ -36,7 +44,7 @@ def get_items():
     return {"data": items} 
 
 @app.get("/items/{id}")
-def get_item(id: int, response: Response):
+def get_item(id: int):
     item = getItem(id)
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= f"item with id: {id} was not found!")
@@ -54,3 +62,13 @@ def delete_item(id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= f"item with id: {id} was not found!")
     items.pop(index)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@app.put("/items/{id}")
+def update_item(id: int, item: UpdateItem):
+    index = getItemIndex(id)
+    if index == None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= f"item with id: {id} was not found!")
+    item_dict = item.model_dump()
+    item_dict['id'] = id
+    items[index] = item_dict
+    return {"data": item_dict}
