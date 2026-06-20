@@ -1,0 +1,50 @@
+"""
+Step-by-Step: How Pydantic Processes Your Request
+When your API receives the POST /items request with the "Goan Gosht Vindaloo" JSON body,
+ here is exactly what happens under the hood with Pydantic:
+
+1. Interception and Routing
+FastAPI receives the raw HTTP request. Because your endpoint is defined as 
+def create_item(item: Item):, FastAPI hands the raw JSON payload over to Pydantic and says,
+"Try to build an Item object out of this."
+
+2. Parsing and Type Casting (Coercion)
+Pydantic reads the incoming JSON keys and maps them to the attributes in your Item model. 
+It checks the data types of the incoming values against your type hints:
+
+"name" is a string. (Matches str)
+
+"category_id" is 4. (Matches int)
+
+"price" is 21.99. (Matches float)
+
+"is_vegetarian" is false. (Matches bool)
+
+Note: If the user had sent "price": "21.99" (as a string), Pydantic is smart enough to
+ coerce (convert) that string into a float automatically.
+
+3. Validation and Default Overrides
+Next, Pydantic validates the data rules:
+
+Required Fields: It checks for fields that have no default value. In your model, name is the
+ only strictly required field. Since "Goan Gosht Vindaloo" is provided, it passes.
+
+Applying Defaults: Your model has defaults (e.g., category_id: int = 9, portion_size: str = "Regular").
+Because the incoming JSON explicitly provides values for these (category_id: 4, portion_size: "Regular"), 
+Pydantic overrides your defaults with the user's provided data.
+
+4. Instantiation
+Since all data is present, correctly typed, and valid, Pydantic successfully builds the
+ <class 'app.main.Item'> object. If any validation had failed (for example, if "price": "twenty" was sent),
+  Pydantic would have stopped immediately and thrown a 422 Unprocessable Entity error back to the user,
+   and your create_item function would never even run.
+
+5. Extraction inside your Function
+Inside your route, you run new_item = item.model_dump().
+
+Pydantic takes the validated class instance and converts it back into a standard Python dictionary.
+
+This dictionary perfectly matches the %(key)s placeholders in your insert_sql string, allowing the psycopg2
+ database driver to safely inject the values into your PostgreSQL database.
+
+"""
